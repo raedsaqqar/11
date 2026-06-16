@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini LMS – مدرسة محمد بن راشد</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Cairo',sans-serif;font-size:18px;background:#e8f5e9;color:#1b5e20;min-height:100vh;overflow-x:hidden}
+@keyframes gradientMove{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.animated-bg{background:linear-gradient(135deg,#e8f5e9,#c8e6c9,#a5d6a7,#e8f5e9);background-size:400% 400%;animation:gradientMove 12s ease infinite}
+.screen{display:none;padding:20px;animation:fadeIn .5s ease forwards}
+.screen.active{display:block}
+.glass{background:rgba(255,255,255,0.7);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.8);border-radius:18px;box-shadow:0 8px 32px rgba(27,94,32,0.15)}
+.progress-bar-wrap{position:fixed;top:0;left:0;width:100%;height:8px;background:#c8e6c9;z-index:9999}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,#1b5e20,#43a047,#1b5e20);background-size:200% 100%;animation:shimmer 2s linear infinite;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.top-bar{background:linear-gradient(135deg,#1b5e20,#2e7d32,#388e3c);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 20px rgba(27,94,32,0.4);margin-top:8px;border-radius:0 0 18px 18px;flex-wrap:wrap;gap:10px}
+.school-logo{display:flex;align-items:center;gap:12px}
+.logo-circle{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#ffd700,#ff8f00);display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 12px rgba(0,0,0,0.3);flex-shrink:0}
+.school-name{font-size:1rem;font-weight:700;line-height:1.4}
+.xp-badge{background:linear-gradient(135deg,#ffd700,#ff8f00);color:#1b5e20;padding:8px 18px;border-radius:30px;font-weight:900;font-size:1rem;box-shadow:0 4px 12px rgba(0,0,0,0.2)}
+.welcome-card{max-width:800px;margin:40px auto;padding:40px;text-align:center}
+.welcome-card h1{font-size:2.4rem;color:#1b5e20;margin-bottom:20px;line-height:1.4}
+.welcome-card p{font-size:1.25rem;line-height:1.9;color:#2e7d32;margin-bottom:30px}
+.input-group{margin:16px 0;text-align:right}
+.input-group label{display:block;font-weight:700;margin-bottom:8px;color:#1b5e20;font-size:1.1rem}
+.input-group input,.input-group select{width:100%;padding:14px 18px;border:2px solid #a5d6a7;border-radius:12px;font-family:'Cairo',sans-serif;font-size:1.05rem;background:rgba(255,255,255,0.9);color:#1b5e20;outline:none;transition:border-color .3s}
+.input-group input:focus,.input-group select:focus{border-color:#1b5e20}
+.btn{padding:14px 32px;border:none;border-radius:14px;font-family:'Cairo',sans-serif;font-size:1.1rem;font-weight:700;cursor:pointer;transition:all .3s;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:linear-gradient(135deg,#1b5e20,#2e7d32);color:#fff;box-shadow:0 6px 20px rgba(27,94,32,0.35)}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(27,94,32,0.45)}
+.btn-secondary{background:linear-gradient(135deg,#ffd700,#ff8f00);color:#1b5e20;box-shadow:0 6px 20px rgba(255,143,0,0.35)}
+.btn-secondary:hover{transform:translateY(-3px)}
+.btn-teacher{background:rgba(255,255,255,0.2);border:2px solid #fff;color:#fff}
+.btn-teacher:hover{background:rgba(255,255,255,0.35)}
+.unit-nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:20px 0}
+.unit-dot{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1rem;cursor:default;transition:all .3s}
+.unit-dot.done{background:#1b5e20;color:#fff;box-shadow:0 4px 12px rgba(27,94,32,0.4)}
+.unit-dot.active{background:#ffd700;color:#1b5e20;box-shadow:0 4px 12px rgba(255,215,0,.5);animation:pulse 1.5s infinite}
+.unit-dot.locked{background:#c8e6c9;color:#81c784}
+.content-card{max-width:900px;margin:20px auto;padding:32px}
+.unit-title{font-size:1.8rem;font-weight:900;color:#1b5e20;margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.content-text{font-size:1.05rem;line-height:2;color:#2e7d32;margin-bottom:24px;text-align:justify}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:1rem}
+th{background:#1b5e20;color:#fff;padding:12px 16px;text-align:right}
+td{padding:11px 16px;border-bottom:1px solid #c8e6c9;text-align:right}
+tr:nth-child(even){background:rgba(200,230,201,0.4)}
+.question-card{max-width:820px;margin:20px auto;padding:28px}
+.q-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.q-num{font-size:1rem;color:#555;font-weight:600}
+.q-skill{background:#e8f5e9;border:1px solid #a5d6a7;color:#1b5e20;padding:4px 14px;border-radius:20px;font-size:.9rem}
+.micro-tip{background:linear-gradient(135deg,#fff9c4,#fff59d);border-right:4px solid #ffd700;padding:12px 18px;border-radius:10px;margin-bottom:18px;font-size:.98rem;color:#5d4037}
+.q-text{font-size:1.15rem;font-weight:700;color:#1b5e20;margin-bottom:22px;line-height:1.8}
+.options{display:flex;flex-direction:column;gap:12px}
+.option-btn{padding:14px 20px;border:2px solid #a5d6a7;border-radius:12px;background:rgba(255,255,255,0.8);font-family:'Cairo',sans-serif;font-size:1rem;color:#1b5e20;cursor:pointer;text-align:right;transition:all .3s;font-weight:600;line-height:1.6}
+.option-btn:hover:not(:disabled){border-color:#1b5e20;background:#f1f8e9;transform:translateX(-4px)}
+.option-btn.correct{background:linear-gradient(135deg,#e8f5e9,#c8e6c9);border-color:#1b5e20;color:#1b5e20}
+.option-btn.wrong{background:linear-gradient(135deg,#ffebee,#ffcdd2);border-color:#c62828;color:#c62828}
+.option-btn:disabled{cursor:default}
+.feedback{margin-top:18px;padding:16px 20px;border-radius:12px;font-size:1rem;line-height:1.8;font-weight:600}
+.feedback.correct{background:linear-gradient(135deg,#e8f5e9,#c8e6c9);border:2px solid #1b5e20;color:#1b5e20}
+.feedback.wrong{background:linear-gradient(135deg,#ffebee,#ffcdd2);border:2px solid #c62828;color:#c62828}
+.xp-gained{display:inline-block;background:#ffd700;color:#1b5e20;padding:3px 12px;border-radius:20px;font-size:.9rem;margin-right:8px}
+.cert-screen{max-width:940px;margin:30px auto;text-align:center;padding:20px}
+#certCanvas{border-radius:18px;box-shadow:0 20px 60px rgba(27,94,32,0.4);max-width:100%;animation:fadeIn .8s ease}
+.teacher-panel{max-width:960px;margin:20px auto;padding:28px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:20px 0}
+.stat-card{background:linear-gradient(135deg,#1b5e20,#2e7d32);color:#fff;padding:20px;border-radius:16px;text-align:center;box-shadow:0 6px 20px rgba(27,94,32,0.3)}
+.stat-card .num{font-size:2.2rem;font-weight:900}
+.stat-card .lbl{font-size:.95rem;opacity:.85}
+.filter-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.filter-row select{padding:10px 14px;border:2px solid #a5d6a7;border-radius:10px;font-family:'Cairo',sans-serif;font-size:1rem;color:#1b5e20;background:#fff}
+.results-table{width:100%;border-collapse:collapse;font-size:.98rem}
+.results-table th{background:#1b5e20;color:#fff;padding:11px 14px;text-align:right}
+.results-table td{padding:10px 14px;border-bottom:1px solid #c8e6c9;text-align:right}
+.results-table tr:nth-child(even){background:rgba(200,230,201,0.3)}
+footer{background:#1b5e20;color:#fff;text-align:center;padding:16px;font-size:1rem;margin-top:40px;font-weight:600}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9998;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-box{background:#fff;border-radius:20px;padding:36px;max-width:420px;width:90%;text-align:center;animation:fadeIn .4s ease}
+.modal-box h2{color:#1b5e20;margin-bottom:16px;font-size:1.5rem}
+.modal-box input{width:100%;padding:14px;border:2px solid #a5d6a7;border-radius:10px;font-family:'Cairo',sans-serif;font-size:1.1rem;margin:12px 0;outline:none;text-align:center}
+.svg-infographic{display:flex;justify-content:center;margin:20px 0;overflow-x:auto}
+.recommendations{max-width:820px;margin:20px auto;padding:24px}
+.rec-item{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:12px;background:rgba(255,255,255,0.7);border-right:4px solid #1b5e20;margin-bottom:12px}
+.rec-icon{font-size:1.6rem;flex-shrink:0}
+.content-scroll{max-height:360px;overflow-y:auto;padding-left:8px}
+.content-scroll::-webkit-scrollbar{width:6px}
+.content-scroll::-webkit-scrollbar-track{background:#e8f5e9;border-radius:10px}
+.content-scroll::-webkit-scrollbar-thumb{background:#1b5e20;border-radius:10px}
+@media(max-width:600px){.welcome-card h1{font-size:1.6rem}.unit-title{font-size:1.3rem}.btn{padding:12px 22px;font-size:1rem}.top-bar{flex-direction:column;text-align:center}}
+</style>
+</head>
+<body class="animated-bg">
+
+<div class="progress-bar-wrap"><div class="progress-bar-fill" id="globalProgress" style="width:0%"></div></div>
+
+<div class="modal-overlay" id="teacherModal">
+  <div class="modal-box glass">
+    <h2>🔐 لوحة المعلم</h2>
+    <p style="color:#555;margin-bottom:8px">أدخل رمز الدخول</p>
+    <input type="password" id="teacherPassInput" placeholder="رمز الدخول...">
+    <div style="display:flex;gap:12px;justify-content:center;margin-top:12px">
+      <button class="btn btn-primary" id="teacherLoginBtn">دخول</button>
+      <button class="btn" style="background:#eee;color:#555" id="teacherCancelBtn">إلغاء</button>
+    </div>
+    <p id="teacherError" style="color:#c62828;margin-top:10px;display:none">رمز خاطئ! حاول مجدداً.</p>
+  </div>
+</div>
+
+<!-- WELCOME SCREEN -->
+<div id="screen-welcome" class="screen active">
+  <div class="top-bar">
+    <div class="school-logo">
+      <div class="logo-circle">🏫</div>
+      <div class="school-name">مدرسة محمد بن راشد<br>الحلقة الثالثة – دبي</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:1.1rem;font-weight:700">الدراسات الاجتماعية</div>
+      <div style="font-size:.9rem;opacity:.85">الصف الثاني عشر | الفصل الثالث 2025-2026</div>
+    </div>
+    <button class="btn btn-teacher" id="openTeacherModal">👨‍🏫 لوحة المعلم</button>
+  </div>
+  <div class="welcome-card glass" style="margin-top:30px">
+    <h1>🌍 أهلاً بكم يا صُنّاع المستقبل!</h1>
+    <p style="font-size:1.25rem;line-height:1.9">
+      نحن في الدراسات الاجتماعية نقرأ الماضي، ونفهم الحاضر، ونبني المستقبل.<br>
+      استعدوا لرحلة مليئة بالاكتشاف والتفكير والتحدي... فلنبدأ معاً! 🚀
+    </p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0">
+      <div class="input-group">
+        <label>👤 اسم الطالب</label>
+        <input type="text" id="studentName" placeholder="أدخل اسمك الكامل...">
+      </div>
+      <div class="input-group">
+        <label>🎓 الصف</label>
+        <select id="studentGrade">
+          <option value="">اختر الصف...</option>
+          <option>12 أ</option><option>12 ب</option><option>12 ج</option>
+          <option>12 د</option><option>12 هـ</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="startLearning" style="font-size:1.2rem;padding:16px 44px;margin-bottom:24px">🚀 ابدأ التعلم الآن</button>
+    <div style="padding:16px;background:rgba(27,94,32,0.08);border-radius:12px">
+      <div style="font-weight:700;margin-bottom:10px;font-size:1.05rem">📋 خطة الوحدات الخمس:</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <span style="background:#e8f5e9;padding:6px 14px;border-radius:20px;border:1px solid #a5d6a7;font-size:.95rem">🌱 الأمن البيئي والطاقة</span>
+        <span style="background:#e8f5e9;padding:6px 14px;border-radius:20px;border:1px solid #a5d6a7;font-size:.95rem">👑 دور القيادة في التنمية</span>
+        <span style="background:#e8f5e9;padding:6px 14px;border-radius:20px;border:1px solid #a5d6a7;font-size:.95rem">⚡ تكنولوجيا الطاقة</span>
+        <span style="background:#e8f5e9;padding:6px 14px;border-radius:20px;border:1px solid #a5d6a7;font-size:.95rem">🤝 السَّنَع الإماراتي</span>
+        <span style="background:#e8f5e9;padding:6px 14px;border-radius:20px;border:1px solid #a5d6a7;font-size:.95rem">🌐 استراتيجيات الأزمات</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- UNIT SCREEN -->
+<div id="screen-unit" class="screen">
+  <div class="top-bar">
+    <div class="school-logo">
+      <div class="logo-circle">🏫</div>
+      <div class="school-name">مدرسة محمد بن راشد</div>
+    </div>
+    <div id="topStudentInfo" style="text-align:center;font-size:1rem"></div>
+    <div class="xp-badge" id="xpDisplay">⭐ XP: 0</div>
+  </div>
+  <div style="max-width:920px;margin:16px auto">
+    <div class="unit-nav" id="unitNav"></div>
+    <div id="unitContent"></div>
+  </div>
+</div>
+
+<!-- CERTIFICATE SCREEN -->
+<div id="screen-cert" class="screen">
+  <div class="top-bar">
+    <div class="school-logo">
+      <div class="logo-circle">🏆</div>
+      <div class="school-name">شهادة الإنجاز</div>
+    </div>
+  </div>
+  <div class="cert-screen">
+    <canvas id="certCanvas" width="900" height="640"></canvas>
+    <div style="margin-top:24px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-primary" id="saveCertBtn">💾 حفظ الشهادة</button>
+      <button class="btn btn-secondary" id="restartBtn">🔄 بدء من جديد</button>
+    </div>
+    <div class="recommendations glass" id="recommendationsBox" style="margin-top:24px"></div>
+  </div>
+</div>
+
+<!-- TEACHER SCREEN -->
+<div id="screen-teacher" class="screen">
+  <div class="top-bar">
+    <div class="school-logo">
+      <div class="logo-circle">👨‍🏫</div>
+      <div class="school-name">لوحة المعلم</div>
+    </div>
+    <button class="btn btn-teacher" id="backFromTeacher">← رجوع</button>
+  </div>
+  <div class="teacher-panel">
+    <h2 style="color:#1b5e20;margin-bottom:20px;font-size:1.6rem">📊 إحصائيات الطلاب</h2>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="filter-row">
+      <label style="font-weight:700">فلترة حسب الصف:</label>
+      <select id="gradeFilter">
+        <option value="all">جميع الصفوف</option>
+        <option>12 أ</option><option>12 ب</option><option>12 ج</option><option>12 د</option><option>12 هـ</option>
+      </select>
+      <button class="btn btn-primary" id="exportJsonBtn" style="margin-right:auto">📤 تصدير JSON</button>
+    </div>
+    <div class="glass" style="padding:20px;border-radius:16px;margin-bottom:20px">
+      <h3 style="margin-bottom:16px;color:#1b5e20">📈 توزيع الدرجات</h3>
+      <canvas id="chartScores" width="800" height="260"></canvas>
+    </div>
+    <div class="glass" style="padding:20px;border-radius:16px;margin-bottom:20px">
+      <h3 style="margin-bottom:16px;color:#1b5e20">🎯 مستويات الأداء</h3>
+      <canvas id="chartPerf" width="800" height="260"></canvas>
+    </div>
+    <div class="glass" style="padding:20px;border-radius:16px">
+      <h3 style="margin-bottom:16px;color:#1b5e20">📋 جدول النتائج</h3>
+      <div id="resultsTableWrap" style="overflow-x:auto"></div>
+    </div>
+  </div>
+</div>
+
+<footer>تصميم رائد السقار – مدرسة محمد بن راشد الحلقة الثالثة دبي</footer>
+
+<script>
+const appState={
+  name:"",grade:"",score:0,currentUnit:1,currentQuestion:0,
+  totalQuestions:25,xp:0,answers:[],
+  skillErrors:{"تذكّر":0,"فهم":0,"تطبيق":0,"تحليل":0,"تقييم":0},
+  unitScores:[0,0,0,0,0],certId:"",difficulty:"normal"
+};
+
+/* ============================================================
+   بيانات الوحدات الخمس
+   ============================================================ */
+const UNITS=[
+/* ───── الوحدة 1 ───── */
+{id:1,icon:"🌱",title:"الأمن البيئي والطاقة",
+content:`<div class="content-text">
+<strong>الأمن البيئي والجغرافيا المعلوماتية في الإمارات</strong><br><br>
+تُعدّ دولة الإمارات العربية المتحدة من أبرز الدول التي تستثمر في تقنيات المعلومات الجغرافية لتحقيق التنمية المستدامة وحماية البيئة. تعتمد الدولة على أنظمة GIS (نظم المعلومات الجغرافية) وتقنيات الاستشعار عن بُعد لرسم خرائط دقيقة للموارد الطبيعية ومراقبة التغيرات البيئية. تُستخدم هذه التقنيات في مراقبة جودة الهواء والماء، وتتبع حركة الرمال الصحراوية التي تُهدد المناطق الزراعية والحضرية. كذلك تُوظّف الدولة الأقمار الاصطناعية في رصد التلوث البحري وحماية السواحل من التآكل. على صعيد الطاقة، أطلقت الإمارات مبادرة "طاقة 2050" بهدف تنويع مصادر الطاقة بحيث تُشكّل الطاقة المتجددة والنووية والغاز النسبة الأعظم من مزيج الطاقة الوطني. مشروع براكة للطاقة النووية السلمية يُجسّد هذا التوجه، إذ يُنتج نحو 5600 ميغاواط من الكهرباء النظيفة. كما أن محطة "نور أبوظبي" الشمسية تُعتبر من أكبر محطات الطاقة الشمسية على مستوى العالم، وتُسهم في تقليص الانبعاثات الكربونية بشكل ملموس. تعمل وزارة التغير المناخي والبيئة على إدارة منظومة بيانات بيئية متكاملة تشمل جودة الهواء والتنوع البيولوجي ومستويات الكربون. وتحتضن الإمارات مدينة "مصدر" الخالية من الكربون في أبوظبي التي تُعدّ نموذجاً عالمياً للمدن المستدامة. هذا الاستثمار في التقنية البيئية يؤكد التزام الدولة بأهداف التنمية المستدامة للأمم المتحدة 2030 وأهداف اتفاقية باريس للمناخ.
+</div>
+<div class="svg-infographic">
+<svg width="540" height="230" viewBox="0 0 540 230" xmlns="http://www.w3.org/2000/svg">
+<rect width="540" height="230" rx="16" fill="#e8f5e9" stroke="#1b5e20" stroke-width="2"/>
+<text x="270" y="28" text-anchor="middle" font-family="Cairo" font-size="15" font-weight="bold" fill="#1b5e20">مصادر الطاقة في الإمارات 2050</text>
+<rect x="40" y="50" width="75" height="140" rx="8" fill="#1b5e20"/>
+<rect x="150" y="90" width="75" height="100" rx="8" fill="#2e7d32"/>
+<rect x="260" y="68" width="75" height="122" rx="8" fill="#43a047"/>
+<rect x="370" y="115" width="75" height="75" rx="8" fill="#66bb6a"/>
+<text x="77" y="44" text-anchor="middle" font-family="Cairo" font-size="12" fill="#fff">44%</text>
+<text x="187" y="84" text-anchor="middle" font-family="Cairo" font-size="12" fill="#fff">25%</text>
+<text x="297" y="62" text-anchor="middle" font-family="Cairo" font-size="12" fill="#fff">23%</text>
+<text x="407" y="109" text-anchor="middle" font-family="Cairo" font-size="12" fill="#fff">8%</text>
+<text x="77" y="208" text-anchor="middle" font-family="Cairo" font-size="11" fill="#1b5e20">شمسية</text>
+<text x="187" y="208" text-anchor="middle" font-family="Cairo" font-size="11" fill="#1b5e20">نووية</text>
+<text x="297" y="208" text-anchor="middle" font-family="Cairo" font-size="11" fill="#1b5e20">غاز</text>
+<text x="407" y="208" text-anchor="middle" font-family="Cairo" font-size="11" fill="#1b5e20">أخرى</text>
+</svg>
+</div>
+<table>
+<tr><th>المبادرة</th><th>الهدف</th><th>الطاقة المنتجة</th><th>التأثير البيئي</th></tr>
+<tr><td>مشروع براكة النووي</td><td>طاقة نظيفة</td><td>5600 ميغاواط</td><td>خفض 21 مليون طن CO₂</td></tr>
+<tr><td>نور أبوظبي الشمسي</td><td>طاقة متجددة</td><td>1177 ميغاواط</td><td>خفض 1 مليون طن CO₂</td></tr>
+<tr><td>مدينة مصدر</td><td>مدينة صفرية الكربون</td><td>—</td><td>نموذج عالمي للاستدامة</td></tr>
+<tr><td>GIS البيئي</td><td>مراقبة الموارد</td><td>—</td><td>حماية التنوع البيولوجي</td></tr>
+</table>`,
+questions:[
+{q:"وفقاً للنص، ما التقنية الرئيسية التي تعتمدها الإمارات لمراقبة التغيرات البيئية ورسم خرائط الموارد الطبيعية بدقة عالية؟",skill:"تذكّر",tip:"ابحث عن الاختصارات التقنية المذكورة في مقدمة النص بعناية.",
+opts:["تستخدم الذكاء الاصطناعي فقط دون أي تقنيات جغرافية أخرى في عمليات المراقبة البيئية الشاملة","تعتمد على نظم المعلومات الجغرافية GIS والاستشعار عن بُعد لرسم خرائط دقيقة للموارد الطبيعية","تعتمد حصراً على الطائرات المسيّرة دون استخدام أي أقمار اصطناعية في عمليات الرصد البيئي","تستخدم الرادارات التقليدية فقط بدلاً من التقنيات الحديثة في رصد البيئة ومراقبتها"],
+correct:1,exp:"النص يذكر صراحةً اعتماد الإمارات على GIS والاستشعار عن بُعد لرسم خرائط الموارد ومراقبة التغيرات البيئية."},
+{q:"ماذا تستنتج عن أهمية مشروع براكة للطاقة النووية من خلال قراءة النص والجدول معاً بشكل متكامل؟",skill:"تحليل",tip:"قارن بين المشاريع في الجدول من حيث الطاقة المنتجة والتأثير البيئي.",
+opts:["يُعدّ الأقل أهمية لأن الطاقة الشمسية تنتج طاقة أكثر منه بكثير في مزيج الطاقة الإماراتي","يُجسّد التوجه نحو تنويع مصادر الطاقة ويُسهم في خفض الكربون بصورة استراتيجية وكبيرة","يقتصر دوره على تحسين الاقتصاد دون أي أثر بيئي إيجابي يُذكر في الدولة الإماراتية","يُمثل مشروعاً تجريبياً مؤقتاً وليس جزءاً أصيلاً من استراتيجية الطاقة بعيدة المدى"],
+correct:1,exp:"بجمع معطيات النص (5600 ميغاواط + 21 مليون طن CO₂) يتضح أن براكة يُجسّد تنويع الطاقة وخفض الانبعاثات استراتيجياً."},
+{q:"كيف يمكن تطبيق تقنيات GIS المذكورة في النص لمعالجة مشكلة الزحف العمراني على الأراضي الزراعية الإماراتية؟",skill:"تطبيق",tip:"فكر في كيفية استخدام الخرائط الرقمية لحل مشكلة تخطيط الأراضي والموارد.",
+opts:["لا يمكن تطبيقها في التخطيط العمراني لأنها مصممة للمراقبة البيئية البحرية فقط","يمكن استخدامها لرسم خرائط تحدد المناطق الزراعية وتمنع التوسع العمراني غير المخطط عليها","تُستخدم حصرياً في رصد الأقمار الاصطناعية دون أي تطبيقات عملية على أرض الواقع","تقتصر فائدتها على قياس جودة الهواء دون التخطيط للأراضي أو إدارة الموارد الطبيعية"],
+correct:1,exp:"GIS تُمكّن من رسم خرائط دقيقة للأراضي الزراعية وتحديد حدود الزحف العمراني ومنع التعدي عليها."},
+{q:"قيّم مدى نجاح مبادرة مدينة مصدر كنموذج عالمي للمدن المستدامة استناداً إلى المعطيات المذكورة في النص.",skill:"تقييم",tip:"اربط بين خصائص المدينة المذكورة وأهداف الاستدامة البيئية العالمية.",
+opts:["فاشلة تماماً لأنها لم تحقق أي أهداف بيئية حقيقية بعد سنوات من الإنشاء والتشغيل","ناجحة بشكل جزئي لأنها تُقلل الانبعاثات لكنها لا تزال تستهلك الوقود الأحفوري","تُمثل نموذجاً رائداً عالمياً لكونها خالية من الكربون وتُلهم مدناً أخرى حول العالم","ناجحة اقتصادياً فقط لكنها فاشلة بيئياً بسبب التكلفة العالية جداً للبناء"],
+correct:2,exp:"النص يصف مصدر بوضوح بأنها نموذج عالمي للمدن المستدامة الخالية من الكربون."},
+{q:"ما الفهم الأعمق الذي يمكن استخلاصه من التزام الإمارات بأهداف 2030 واتفاقية باريس للمناخ؟",skill:"فهم",tip:"تأمل في العلاقة بين السياسة الوطنية والالتزامات الدولية البيئية.",
+opts:["تلتزم الإمارات بهذه الأهداف إجبارياً فقط دون قناعة حقيقية بأهمية حماية البيئة","يعكس هذا الالتزام رؤية استراتيجية تجمع بين التنمية الاقتصادية وحماية البيئة المستدامة","تسعى الإمارات فقط لتحسين صورتها الدولية دون تطبيق فعلي على أرض الواقع","تفضل الإمارات المصالح الاقتصادية قصيرة المدى على الأهداف البيئية بعيدة المدى"],
+correct:1,exp:"الاستثمار الضخم في براكة ومصدر ونور أبوظبي يدل على قناعة استراتيجية حقيقية بالتنمية المستدامة والحفاظ على البيئة."}
+]},
+
+/* ───── الوحدة 2 ───── */
+{id:2,icon:"👑",title:"دور القيادة في بناء مجتمع سعيد",
+content:`<div class="content-text">
+<strong>دور الحكام الحاليين في تطوير الدولة وبناء مجتمع سعيد</strong><br><br>
+قادت الإمارات العربية المتحدة في ظل قيادتها الحكيمة بقيادة صاحب السمو الشيخ محمد بن زايد آل نهيان رئيس الدولة، وصاحب السمو الشيخ محمد بن راشد آل مكتوم نائب رئيس الدولة رئيس مجلس الوزراء حاكم دبي، مسيرةً تنمويةً استثنائية جعلت الإمارات ضمن أسعد دول العالم. تتجلى مبادرات القيادة في إطلاق "مبادرة الإمارات للسعادة" التي تهدف إلى جعل المجتمع الإماراتي الأسعد على وجه الأرض. كذلك تبنّت الدولة "استراتيجية الإمارات 2031" التي تُركّز على جودة الحياة وتنويع الاقتصاد الوطني. أسست القيادة وزارة متخصصة للسعادة وجودة الحياة، وهي الأولى من نوعها في العالم، لتُجسّد التزام الدولة بسعادة مواطنيها كأولوية حكومية عليا. كما أطلق صاحب السمو الشيخ محمد بن راشد مبادرات متعددة أبرزها "مليون مبرمج عربي" و"تحدي المبادرات" و"مختبرات المستقبل". تُمثل هذه المبادرات منهجاً حكومياً يعتمد الابتكار والتفكير الإبداعي محركاً للتنمية. على الصعيد الدولي، تقود الإمارات جهود المساعدات الإنسانية عبر هيئة الهلال الأحمر وصندوق أبوظبي للتنمية، مما يُعزز مكانتها كدولة ذات رسالة إنسانية عالمية راسخة. يُشهد للإمارات أيضاً بتبنّيها أجندة وطنية للتسامح والتعايش، حيث تحتضن أكثر من 200 جنسية تعيش في وئام تام ومتناسق. وتُترجم الرؤية القيادية في الميزانيات الضخمة المخصصة للتعليم والصحة والبنية التحتية التي تجعل من الإمارات مركزاً عالمياً للابتكار والريادة.
+</div>
+<div class="svg-infographic">
+<svg width="560" height="200" viewBox="0 0 560 200" xmlns="http://www.w3.org/2000/svg">
+<rect width="560" height="200" rx="16" fill="#f1f8e9" stroke="#1b5e20" stroke-width="2"/>
+<text x="280" y="26" text-anchor="middle" font-family="Cairo" font-size="14" font-weight="bold" fill="#1b5e20">مبادرات القيادة – مؤشرات السعادة الوطنية</text>
+<circle cx="90" cy="105" r="52" fill="#1b5e20" opacity=".9"/>
+<circle cx="210" cy="105" r="44" fill="#2e7d32" opacity=".9"/>
+<circle cx="320" cy="105" r="48" fill="#43a047" opacity=".9"/>
+<circle cx="430" cy="105" r="42" fill="#66bb6a" opacity=".9"/>
+<circle cx="515" cy="105" r="32" fill="#81c784" opacity=".9"/>
+<text x="90" y="100" text-anchor="middle" font-family="Cairo" font-size="11" fill="#fff">وزارة</text>
+<text x="90" y="115" text-anchor="middle" font-family="Cairo" font-size="11" fill="#fff">السعادة</text>
+<text x="210" y="100" text-anchor="middle" font-family="Cairo" font-size="10" fill="#fff">مليون</text>
+<text x="210" y="114" text-anchor="middle" font-family="Cairo" font-size="10" fill="#fff">مبرمج</text>
+<text x="320" y="100" text-anchor="middle" font-family="Cairo" font-size="11" fill="#fff">الإمارات</text>
+<text x="320" y="114" text-anchor="middle" font-family="Cairo" font-size="11" fill="#fff">2031</text>
+<text x="430" y="100" text-anchor="middle" font-family="Cairo" font-size="10" fill="#fff">التسامح</text>
+<text x="430" y="114" text-anchor="middle" font-family="Cairo" font-size="10" fill="#fff">200 جنسية</text>
+<text x="515" y="105" text-anchor="middle" font-family="Cairo" font-size="9" fill="#1b5e20">إنساني</text>
+</svg>
+</div>
+<table>
+<tr><th>المبادرة</th><th>المُطلِق</th><th>الهدف</th><th>الأثر</th></tr>
+<tr><td>مبادرة السعادة</td><td>القيادة الإماراتية</td><td>أسعد مجتمع عالمياً</td><td>وزارة السعادة الأولى عالمياً</td></tr>
+<tr><td>مليون مبرمج عربي</td><td>الشيخ محمد بن راشد</td><td>التحول الرقمي</td><td>مليون كادر تقني متخصص</td></tr>
+<tr><td>مختبرات المستقبل</td><td>الشيخ محمد بن راشد</td><td>الابتكار الحكومي</td><td>حلول إبداعية للتحديات</td></tr>
+<tr><td>استراتيجية 2031</td><td>القيادة الإماراتية</td><td>تنويع الاقتصاد</td><td>رفع جودة الحياة للجميع</td></tr>
+</table>`,
+questions:[
+{q:"ما الدليل الملموس في النص على أن الإمارات تتعامل مع سعادة المواطن كأولوية حكومية رسمية وليس مجرد شعار؟",skill:"فهم",tip:"ابحث عن المؤسسة الحكومية الفريدة التي أُسست خصيصاً لتحقيق هذا الهدف.",
+opts:["إطلاق مبادرات تكنولوجية تستهدف تطوير البنية التحتية الرقمية بشكل رئيسي وأساسي","إنشاء وزارة متخصصة للسعادة وجودة الحياة وهي الأولى من نوعها على المستوى العالمي","الاستثمار في الطاقة المتجددة لتحقيق الاستدامة البيئية على المدى البعيد والطويل","استضافة أكبر عدد من الجنسيات العالمية لتعزيز التنوع الثقافي والتسامح الاجتماعي"],
+correct:1,exp:"النص يذكر صراحةً إنشاء وزارة السعادة وجودة الحياة كأول وزارة من نوعها في العالم لأولوية سعادة المواطن."},
+{q:"ماذا تستنتج عن العلاقة بين مبادرة 'مليون مبرمج عربي' وأهداف التنمية الوطنية في الإمارات؟",skill:"تحليل",tip:"فكر في الارتباط بين التحول الرقمي وتنويع الاقتصاد الوطني المعرفي.",
+opts:["هي مجرد مبادرة ثقافية لا علاقة لها بالتنمية الاقتصادية أو التحول الرقمي الفعلي","تستهدف بناء كوادر بشرية رقمية لدعم اقتصاد المعرفة والتنويع الاقتصادي المستدام","تهدف فقط إلى تحسين التعليم المدرسي دون أي أثر مباشر على سوق العمل","تركز على جذب الاستثمارات الأجنبية عبر تسهيل إجراءات الترميز والبرمجة الرقمية"],
+correct:1,exp:"مبادرة المبرمجين مرتبطة باستراتيجية 2031 وتهدف لبناء اقتصاد معرفي رقمي متنوع."},
+{q:"كيف يمكن تطبيق منهج 'مختبرات المستقبل' في حل مشكلة ازدحام المرور في المدن الإماراتية الكبرى؟",skill:"تطبيق",tip:"فكر في كيفية تحويل التفكير الإبداعي إلى حلول عملية ذكية للمشكلات اليومية.",
+opts:["لا يمكن تطبيقه في مجال النقل لأنه مصمم لحل مشكلات حكومية إدارية بحتة","يمكن استخدامه لتطوير حلول ذكية كالسيارات المستقلة وإدارة الحركة بالذكاء الاصطناعي","يقتصر تطبيقه على مجال التعليم والصحة دون قطاعات البنية التحتية والنقل","يستلزم عقوداً مع شركات أجنبية ولا يمكن تطبيقه بكوادر إماراتية وطنية محلية"],
+correct:1,exp:"مختبرات المستقبل تعتمد الابتكار الحكومي لحل التحديات، وتطبيقها على المرور يعني حلولاً تقنية ذكية وإبداعية."},
+{q:"قيّم مدى فاعلية الجمع بين وزارة السعادة واستراتيجية 2031 في بناء مجتمع سعيد ومتوازن ومستدام.",skill:"تقييم",tip:"انظر إلى التكامل بين المبادرات والاستراتيجيات المختلفة لتقييم الفاعلية الكلية.",
+opts:["غير فعال لأن السعادة شعور شخصي لا يمكن قياسه أو إدارته حكومياً بأي صورة","فعال جزئياً لكنه يفتقر إلى الموارد المالية الكافية لتحقيق أهدافه الطموحة","فعال جداً لأن الجمع بين مؤسسة متخصصة واستراتيجية شاملة يُحقق نتائج مستدامة وشاملة","فعال على المدى القصير فقط لكنه غير قابل للاستدامة على المدى البعيد"],
+correct:2,exp:"التكامل بين وزارة السعادة وإستراتيجية 2031 يُنشئ منظومة متكاملة تضمن الاستدامة والشمولية."},
+{q:"وفقاً للنص، ما الذي تتذكره عن الدور الإنساني للإمارات على الصعيد الدولي وأدواته الرئيسية؟",skill:"تذكّر",tip:"ابحث عن المؤسسات الإماراتية ذات الطابع الإنساني الدولي المذكورة في النص.",
+opts:["تقود الإمارات مجموعة G20 وتترأس منظمة الأمم المتحدة للبيئة في المحافل الدولية","تقود جهود المساعدات الإنسانية عبر هيئة الهلال الأحمر وصندوق أبوظبي للتنمية","تنشط عبر إرسال فرق عسكرية دولية متخصصة إلى مناطق النزاع المختلفة","تموّل البنك الدولي لمشاريع التنمية في الدول الفقيرة في القارة الأفريقية"],
+correct:1,exp:"النص يذكر صراحةً هيئة الهلال الأحمر وصندوق أبوظبي للتنمية كأدوات للدور الإنساني الإماراتي الدولي."}
+]},
+
+/* ───── الوحدة 3 ───── */
+{id:3,icon:"⚡",title:"تكنولوجيا الطاقة ومهارات التفكير",
+content:`<div class="content-text">
+<strong>تكنولوجيا الطاقة والتفكير الناقد والإبداعي في الإمارات</strong><br><br>
+تتصدر الإمارات العربية المتحدة قائمة الدول التي تدمج التفكير الناقد والإبداعي في منظومة التخطيط لقطاع الطاقة الوطنية. تُعرَّف مهارات التفكير العليا في السياق الإماراتي بأربعة محاور رئيسية: التفكير الناقد الذي يعني تحليل المعلومات وتقييمها موضوعياً قبل اتخاذ أي قرار استراتيجي، والتفكير الإبداعي الذي يعني توليد حلول غير تقليدية للتحديات الطاقوية والبيئية المعقدة، وحل المشكلات الذي يتطلب خطوات منهجية تشمل تحديد المشكلة وجمع البيانات ووضع البدائل وتقييمها، واتخاذ القرار الذي يعتمد على الأدلة والبيانات الموثوقة لاختيار الحل الأمثل. في مجال الطاقة، وظّفت الإمارات التفكير الناقد في دراسة جدوى مشروع براكة النووي، وفي تحليل مقارن لتكاليف الطاقة الشمسية مقارنة بالغاز الطبيعي. كما وظّفت التفكير الإبداعي في ابتكار نماذج طاقة هجينة تجمع بين الشمسية والنووية والغاز في منظومة متكاملة ومتوازنة. وتُعلّم مدارس الإمارات هذه المهارات عبر مناهج STEM المتكاملة وبرامج تحدي التفكير التي تُنمّي قدرات الطلاب على التحليل والابتكار. تُشير الدراسات إلى أن طلاب الإمارات يحتلون مراتب متقدمة في اختبارات TIMSS وPISA الدولية التي تقيس مهارات التفكير الناقد والرياضيات والعلوم. كما أطلقت وزارة التربية والتعليم مبادرة "مدارس المستقبل" لتعزيز مهارات القرن الحادي والعشرين لدى الطلاب.
+</div>
+<div class="svg-infographic">
+<svg width="540" height="210" viewBox="0 0 540 210" xmlns="http://www.w3.org/2000/svg">
+<rect width="540" height="210" rx="16" fill="#f1f8e9" stroke="#1b5e20" stroke-width="2"/>
+<text x="270" y="26" text-anchor="middle" font-family="Cairo" font-size="14" font-weight="bold" fill="#1b5e20">مهارات التفكير العليا – النموذج الإماراتي</text>
+<rect x="20" y="45" width="115" height="78" rx="12" fill="#1b5e20"/>
+<text x="77" y="82" text-anchor="middle" font-family="Cairo" font-size="13" fill="#fff">التفكير</text>
+<text x="77" y="99" text-anchor="middle" font-family="Cairo" font-size="13" fill="#fff">الناقد 🔍</text>
+<rect x="148" y="45" width="115" height="78" rx="12" fill="#2e7d32"/>
+<text x="205" y="82" text-anchor="middle" font-family="Cairo" font-size="13" fill="#fff">التفكير</text>
+<text x="205" y="99" text-anchor="middle" font-family="Cairo" font-size="13" fill="#fff">الإبداعي 💡</text>
+<rect x="276" y="45" width="115" height="78" rx="12" fill="#388e3c"/>
+<text x="333" y="82" text-anchor="middle" font-family="Cairo" font-size="13" fill="#fff">حل</text>
+<text x="333" y="99" text-anchor="middle" font-family="Cairo" font-size="13" fill="#fff">المشكلات 🛠</text>
+<rect x="404" y="45" width="115" height="78" rx="12" fill="#43a047"/>
+<text x="461" y="82" text-anchor="middle" font-family="Cairo" font-size="13" fill="#fff">اتخاذ</text>
+<text x="461" y="99" text-anchor="middle" font-family="Cairo" font-size="13" fill="#fff">القرار ✅</text>
+<rect x="20" y="142" width="500" height="44" rx="10" fill="#e8f5e9" stroke="#1b5e20" stroke-width="1.5"/>
+<text x="270" y="162" text-anchor="middle" font-family="Cairo" font-size="11" fill="#1b5e20">التطبيق: دراسة جدوى براكة | تحليل الطاقة الشمسية | نماذج هجينة</text>
+<text x="270" y="178" text-anchor="middle" font-family="Cairo" font-size="11" fill="#2e7d32">STEM + PISA + TIMSS + مدارس المستقبل</text>
+</svg>
+</div>
+<table>
+<tr><th>المهارة</th><th>التعريف</th><th>التطبيق في الطاقة</th><th>الأداة التعليمية</th></tr>
+<tr><td>التفكير الناقد</td><td>تحليل المعلومات وتقييمها موضوعياً</td><td>دراسة جدوى براكة</td><td>TIMSS / PISA</td></tr>
+<tr><td>التفكير الإبداعي</td><td>توليد حلول غير تقليدية</td><td>نماذج الطاقة الهجينة</td><td>STEM المتكامل</td></tr>
+<tr><td>حل المشكلات</td><td>خطوات منهجية لإيجاد الحلول</td><td>تقليل الانبعاثات الكربونية</td><td>تحدي التفكير</td></tr>
+<tr><td>اتخاذ القرار</td><td>اختيار الأمثل بالأدلة والبيانات</td><td>تنويع مزيج الطاقة الوطني</td><td>مدارس المستقبل</td></tr>
+</table>`,
+questions:[
+{q:"حسب النص والجدول، ما خطوات حل المشكلة المنهجية الواردة في السياق الإماراتي لقطاع الطاقة؟",skill:"تذكّر",tip:"راجع الجزء المتعلق بتعريف مهارة حل المشكلات في النص بدقة.",
+opts:["الاستعانة بخبراء أجانب ثم تنفيذ الحل وفق تعليماتهم مباشرة دون تحليل مسبق","تحديد المشكلة وجمع البيانات ووضع البدائل وتقييمها لاختيار الأنسب والأفضل","كتابة تقرير حكومي ثم تقديمه للمسؤولين وانتظار قرارهم النهائي المناسب","تجربة الحلول عشوائياً واختيار أولها نجاحاً دون دراسة مسبقة أو تقييم دقيق"],
+correct:1,exp:"النص يذكر خطوات حل المشكلات: تحديد المشكلة، جمع البيانات، وضع البدائل، تقييمها."},
+{q:"ما الفرق الجوهري بين التفكير الناقد والتفكير الإبداعي كما يظهر في جدول المهارات الوارد في المحتوى؟",skill:"فهم",tip:"قارن بين عمود التعريف لكلا المهارتين في الجدول مباشرةً.",
+opts:["لا فرق بينهما إذ كلاهما يهدف إلى تحليل المشكلات وإيجاد الحلول المناسبة","الناقد يُحلّل ويُقيّم الموجود، والإبداعي يُولّد حلولاً جديدة غير تقليدية ومبتكرة","الناقد للطلاب المتفوقين والإبداعي للطلاب العاديين في المراحل الأساسية","الناقد يُستخدم في الرياضيات فقط والإبداعي في الفنون والأنشطة الإبداعية"],
+correct:1,exp:"الجدول يُوضح: الناقد يُحلل ويُقيّم بينما الإبداعي يُولّد حلولاً جديدة وغير تقليدية."},
+{q:"كيف يمكن توظيف مهارة اتخاذ القرار في اختيار مصدر طاقة مناسب لمدينة صحراوية نائية في الإمارات؟",skill:"تطبيق",tip:"طبّق خطوات الجدول على سياق عملي محدد لمدينة ذات خصائص جغرافية معينة.",
+opts:["باستشارة شركات أجنبية متخصصة وتطبيق ما تقترحه مباشرة دون تحليل محلي","بجمع بيانات الإشعاع الشمسي والتكاليف وتقييم البدائل لاختيار الطاقة الشمسية الأنسب","بتطبيق نفس حلول المدن الساحلية دون مراعاة الخصائص الجغرافية المختلفة","بالانتظار حتى تنخفض أسعار الطاقة عالمياً ثم اتخاذ القرار بناء على ذلك"],
+correct:1,exp:"اتخاذ القرار يتطلب جمع البيانات (إشعاع شمسي، تكلفة) وتقييم البدائل قبل اختيار الطاقة الشمسية للمدينة الصحراوية."},
+{q:"حلّل العلاقة بين نتائج TIMSS وPISA وتطبيق مهارات التفكير العليا في المنهج الإماراتي المتكامل.",skill:"تحليل",tip:"اربط بين نتائج الاختبارات الدولية وطبيعة ما تقيسه من مهارات تفكيرية.",
+opts:["لا توجد علاقة لأن TIMSS تقيس الحفظ فقط وليس التفكير الناقد أو الإبداعي","نتائج TIMSS تعكس نجاح المنهج في تنمية التفكير الناقد والعلوم والرياضيات للطلاب","PISA تقيس القراءة فقط وليس لها علاقة بمهارات التفكير الإبداعي في العلوم","الاختبارات الدولية تثبط الإبداع لأنها تعتمد أسئلة نمطية موحدة لجميع الدول"],
+correct:1,exp:"TIMSS وPISA يقيسان مهارات التفكير والعلوم، وتقدم الطلاب الإماراتيين يعكس نجاح منهج التفكير العليا."},
+{q:"قيّم أهمية برنامج 'مدارس المستقبل' في تنمية مهارات القرن الحادي والعشرين لدى الطلاب الإماراتيين.",skill:"تقييم",tip:"فكر في مدى توافق أهداف البرنامج مع متطلبات سوق العمل المستقبلي المتغير.",
+opts:["برنامج غير مفيد لأن سوق العمل يحتاج مهارات تقنية متخصصة لا مهارات تفكير عامة","مهم جزئياً لكنه يفتقر إلى ربط الطلاب بسوق العمل الفعلي والتطبيق الميداني","بالغ الأهمية لأنه يُعدّ الطلاب لاقتصاد المعرفة عبر تنمية التفكير والابتكار الإبداعي","مهم لكنه يُطبَّق في المدارس المتميزة فقط ولا يشمل جميع الطلاب الإماراتيين"],
+correct:2,exp:"في اقتصاد المعرفة، مهارات القرن 21 ضرورة لا رفاهية، وبرنامج مدارس المستقبل يستهدف هذا التحضير."}
+]},
+
+/* ───── الوحدة 4 – السَّنَع الإماراتي ───── */
+{id:4,icon:"🤝",title:"السَّنَع الإماراتي – منظومة القيم الأصيلة",
+content:`<div class="content-text">
+<strong>السَّنَع الإماراتي: نظام القيم الاجتماعية الأصيلة</strong><br><br>
+يُعدّ <strong>السَّنَع</strong> مصطلحاً إماراتياً أصيلاً يُشير إلى منظومة متكاملة من القيم والأخلاق الاجتماعية الراسخة التي وُلدت في قلب الحياة الخليجية وتشكّلت عبر أجيال متعاقبة من البيئة الصحراوية والبحرية والقبلية. يقوم السَّنَع على ثلاثة أركان جوهرية: <strong>الاحترام</strong> الذي يعني تقدير الآخرين وتوقيرهم بصرف النظر عن مراكزهم ومناصبهم، و<strong>الكرم</strong> الذي يتجلى في سخاء الضيافة وقِرى الضيف وإطعام الزائر دون انتظار مقابل، و<strong>التواضع</strong> الذي يعني التحلي بالانكسار والرزانة بعيداً عن الغرور والتكبر. ترتبط هذه القيم ارتباطاً وثيقاً بنمط حياة الأجداد إذ كانت ضرورةً حياتيةً وليست مجرد تحلٍّ أخلاقي؛ فالكرم في الصحراء يعني إنقاذ الأرواح، والاحترام يعني حفظ التحالفات القبلية، والتواضع يعني التآلف والتماسك المجتمعي. يسعى برنامج السَّنَع الإماراتي اليوم إلى إحياء هذه القيم وجعلها حيّةً في الحياة اليومية المعاصرة، عبر أنشطة عملية وجلسات تفاعلية يكتسب فيها الأفراد هذه القيم من خلال التجربة المعيشية لا مجرد الحفظ النظري. تُعزّز هذه القيم الهوية الوطنية الإماراتية وتجعل المجتمع أكثر تماسكاً وانسجاماً في مواجهة تحديات العولمة والتغيير المتسارع. كما يُعلّم البرنامج كيف يمكن ترجمة هذه القيم الموروثة إلى سلوكيات يومية معاصرة تُعزز الروابط الأسرية والمجتمعية وتحفظ الموروث الثقافي للأجيال القادمة.
+</div>
+<div class="svg-infographic">
+<svg width="560" height="240" viewBox="0 0 560 240" xmlns="http://www.w3.org/2000/svg">
+<rect width="560" height="240" rx="16" fill="#fff8e1" stroke="#ff8f00" stroke-width="2"/>
+<text x="280" y="28" text-anchor="middle" font-family="Cairo" font-size="15" font-weight="bold" fill="#1b5e20">منظومة السَّنَع الإماراتي – القيم الأصيلة</text>
+<!-- مثلث مركزي -->
+<polygon points="280,55 170,175 390,175" fill="none" stroke="#1b5e20" stroke-width="2.5" stroke-dasharray="6,3"/>
+<!-- الركن الأول: الاحترام -->
+<circle cx="280" cy="52" r="40" fill="#1b5e20"/>
+<text x="280" y="47" text-anchor="middle" font-family="Cairo" font-size="13" fill="#fff">الاحترام</text>
+<text x="280" y="63" text-anchor="middle" font-family="Cairo" font-size="11" fill="#ffd700">🫡 تقدير الآخرين</text>
+<!-- الركن الثاني: الكرم -->
+<circle cx="160" cy="180" r="40" fill="#2e7d32"/>
+<text x="160" y="175" text-anchor="middle" font-family="Cairo" font-size="13" fill="#fff">الكرم</text>
+<text x="160" y="191" text-anchor="middle" font-family="Cairo" font-size="11" fill="#ffd700">☕ سخاء الضيافة</text>
+<!-- الركن الثالث: التواضع -->
+<circle cx="400" cy="180" r="40" fill="#388e3c"/>
+<text x="400" y="175" text-anchor="middle" font-family="Cairo" font-size="13" fill="#fff">التواضع</text>
+<text x="400" y="191" text-anchor="middle" font-family="Cairo" font-size="11" fill="#ffd700">🌿 الانكسار والرزانة</text>
+<!-- النص السفلي -->
+<text x="280" y="228" text-anchor="middle" font-family="Cairo" font-size="11" fill="#5d4037">السَّنَع: ضرورة حياتية نشأت في قلب الصحراء والبيئة البحرية الإماراتية الأصيلة</text>
+</svg>
+</div>
+<table>
+<tr><th>قيمة السَّنَع</th><th>المعنى الأصيل</th><th>التجليّ التاريخي</th><th>التطبيق المعاصر</th></tr>
+<tr><td>الاحترام 🫡</td><td>تقدير الآخرين وتوقيرهم</td><td>حفظ التحالفات القبلية</td><td>التعامل الراقي في المجتمع</td></tr>
+<tr><td>الكرم ☕</td><td>سخاء الضيافة وقِرى الضيف</td><td>إنقاذ الأرواح في الصحراء</td><td>ضيافة الشاي والقهوة العربية</td></tr>
+<tr><td>التواضع 🌿</td><td>الانكسار والرزانة والبعد عن الغرور</td><td>التماسك المجتمعي القبلي</td><td>التآلف والوحدة الاجتماعية</td></tr>
+<tr><td>الهوية الوطنية 🇦🇪</td><td>الانتماء للموروث الأصيل</td><td>الحفاظ على التراث عبر الأجيال</td><td>مواجهة تحديات العولمة</td></tr>
+</table>`,
+questions:[
+{q:"وفقاً للنص، ما التعريف الدقيق لمصطلح 'السَّنَع' في السياق الإماراتي وما أركانه الجوهرية الثلاثة؟",skill:"تذكّر",tip:"اقرأ الفقرة الأولى من النص بعناية وركّز على الأركان الثلاثة المذكورة.",
+opts:["مصطلح يشير إلى فنون الحِرَف اليدوية التقليدية القديمة وأركانه هي النسيج والتطريز والصياغة","منظومة قيم اجتماعية أصيلة أركانها الاحترام والكرم والتواضع نشأت في البيئة الإماراتية","برنامج تعليمي حديث للأطفال يُعلّمهم الفنون الشعبية والأغاني التراثية الإماراتية","اسم لمهرجان ثقافي سنوي يُقام في الإمارات ويُبرز العادات والتقاليد الموروثة"],
+correct:1,exp:"النص يُعرّف السَّنَع بوضوح بأنه منظومة قيم اجتماعية أصيلة أركانها الاحترام والكرم والتواضع."},
+{q:"كيف تفهم العلاقة بين الكرم في بيئة الصحراء التاريخية وكونه ضرورة حياتية لا مجرد فضيلة اختيارية؟",skill:"فهم",tip:"تأمل في العلاقة بين قسوة البيئة الصحراوية والحاجة الفعلية للقيم الاجتماعية.",
+opts:["الكرم كان ترفاً اجتماعياً اختيارياً يمارسه الأثرياء فقط دون غيرهم في المجتمع القبلي","الكرم في الصحراء كان ضرورةً حياتيةً لأنه يعني إنقاذ أرواح المسافرين التائهين العطشى","الكرم ارتبط فقط بالمناسبات الدينية والاجتماعية الكبرى دون استخدام يومي مستمر","الكرم كان أداةً سياسيةً لكسب النفوذ القبلي دون بُعد إنساني حقيقي"],
+correct:1,exp:"النص يُوضح أن الكرم في الصحراء كان يعني إنقاذ أرواح المسافرين، لذا هو ضرورة حياتية وليس مجرد فضيلة."},
+{q:"كيف يمكن ترجمة قيمة 'الاحترام' من السَّنَع الإماراتي إلى سلوك يومي ملموس في بيئة العمل المعاصرة؟",skill:"تطبيق",tip:"فكر في كيفية تحويل القيمة الموروثة إلى تصرفات عملية في سياق مهني حديث.",
+opts:["الاحترام قيمة قديمة لا تتناسب مع بيئة العمل التنافسية الحديثة ومتطلباتها","يتجلى في الإنصات الجيد لزملاء العمل وتقدير آرائهم بصرف النظر عن مناصبهم","يقتصر الاحترام على توقير المسؤولين الكبار فقط دون باقي الزملاء والموظفين","يتمثل الاحترام في الالتزام بالتسلسل الهرمي الوظيفي البيروقراطي بشكل صارم"],
+correct:1,exp:"الاحترام كقيمة سَنَع يُترجَم في بيئة العمل بالإنصات وتقدير الآراء بصرف النظر عن المناصب."},
+{q:"حلّل كيف تُسهم قيم السَّنَع الإماراتي في مواجهة تحديات العولمة والحفاظ على الهوية الوطنية المعاصرة.",skill:"تحليل",tip:"اربط بين دور القيم الموروثة وتحديات ذوبان الهوية في العصر الرقمي العولمي.",
+opts:["قيم السَّنَع متعارضة مع متطلبات العولمة لذا ينبغي استبدالها بقيم عالمية حديثة","تُعزز هوية وطنية راسخة تجعل المجتمع قادراً على الانفتاح دون الذوبان في العولمة","قيم السَّنَع تُقيّد التطور وتمنع المجتمع من التكيف مع متطلبات العصر الرقمي","السَّنَع يرتبط فقط بالماضي ولا يمكن توظيفه في مواجهة أي تحدٍّ مستقبلي"],
+correct:1,exp:"القيم الأصيلة كالسَّنَع تُرسّخ هوية وطنية متينة تجعل المجتمع قادراً على الانفتاح الواعي دون ذوبان."},
+{q:"قيّم فاعلية توظيف الأنشطة العملية والجلسات التفاعلية في نقل قيم السَّنَع للأجيال الجديدة مقارنةً بالتلقين النظري.",skill:"تقييم",tip:"فكر في الفرق بين التعلم بالتجربة والتعلم بالحفظ في ترسيخ القيم.",
+opts:["التلقين النظري أكثر فاعلية لأنه يُتيح نقل معلومات أكثر في وقت قصير للطلاب","الأنشطة العملية مُسلّية فقط دون أي أثر تربوي حقيقي في ترسيخ القيم الأخلاقية","الأنشطة التفاعلية أكثر فاعلية لأنها تجعل القيم تجربةً معيشيةً راسخةً لا مجرد حفظ","كلاهما متساوٍ في الفاعلية ولا يوجد تفضيل موضوعي بين الأسلوبين التعليميين"],
+correct:2,exp:"التعلم بالتجربة العملية يُرسّخ القيم في الوجدان أعمق من الحفظ النظري، وهذا ما يُؤكده علم التربية الحديث."}
+]},
+
+/* ───── الوحدة 5 ───── */
+{id:5,icon:"🌐",title:"استراتيجيات الإمارات في مواجهة الأزمات",
+content:`<div class="content-text">
+<strong>استراتيجيات دولة الإمارات في مواجهة الأزمات العالمية</strong><br><br>
+تمتلك دولة الإمارات منظومةً متكاملةً من الاستراتيجيات لمواجهة الأزمات المحلية والإقليمية والدولية، وهي منظومة تتميز بالشمولية والمرونة والاستجابة السريعة والفعالة. تتصدر هذه المنظومة "الأجندة الوطنية للطوارئ" التي تُحدد بروتوكولات الاستجابة للأزمات في القطاعات كافة. على الصعيد الصحي، جسّدت الإمارات كفاءتها في إدارة الأزمات خلال جائحة كوفيد-19، إذ احتلت المرتبة الأولى عالمياً في سرعة التطعيم ونسبة التغطية السكانية. اعتمدت الدولة على البنية التحتية الرقمية المتقدمة لتتبع الحالات ومراقبة انتشار الفيروس، كما طوّرت لقاحاً محلياً "Hayat-Vax". على صعيد الأزمات الاقتصادية، تُحتفظ الإمارات باحتياطي نقدي ضخم عبر صناديق الثروة السيادية كمبادلة وأبوظبي للاستثمار ADIA التي تُقدّر أصولها بأكثر من 700 مليار دولار، مما يوفر حصانة اقتصادية في مواجهة الصدمات المالية الكبرى. في مجال الأمن الغذائي، أطلقت الدولة استراتيجية الأمن الغذائي 2051 لضمان الاستدامة الغذائية، وتستثمر في مشاريع الزراعة العمودية وتحلية المياه وإنتاج الغذاء المحلي. وفيما يتعلق بالأمن الإلكتروني، أسست الإمارات "المجلس الوطني للأمن الإلكتروني" لحماية البنية التحتية الحيوية من الهجمات. كما تتميز الإمارات بآلية الشراكات الدولية التي تُوفّر شبكة دعم إقليمية ودولية في الأزمات، وهو ما تجلّى في الدور الإماراتي الفاعل في حوكمة الطوارئ الدولية خلال السنوات الأخيرة.
+</div>
+<div class="svg-infographic">
+<svg width="560" height="210" viewBox="0 0 560 210" xmlns="http://www.w3.org/2000/svg">
+<rect width="560" height="210" rx="16" fill="#f1f8e9" stroke="#1b5e20" stroke-width="2"/>
+<text x="280" y="25" text-anchor="middle" font-family="Cairo" font-size="14" font-weight="bold" fill="#1b5e20">منظومة إدارة الأزمات الإماراتية الشاملة</text>
+<polygon points="280,48 360,128 220,128" fill="#1b5e20" opacity=".85"/>
+<text x="280" y="96" text-anchor="middle" font-family="Cairo" font-size="11" fill="#fff">الأجندة</text>
+<text x="280" y="111" text-anchor="middle" font-family="Cairo" font-size="10" fill="#fff">الوطنية</text>
+<rect x="15" y="143" width="96" height="44" rx="8" fill="#2e7d32"/>
+<text x="63" y="169" text-anchor="middle" font-family="Cairo" font-size="11" fill="#fff">🏥 صحي</text>
+<rect x="123" y="143" width="96" height="44" rx="8" fill="#388e3c"/>
+<text x="171" y="169" text-anchor="middle" font-family="Cairo" font-size="11" fill="#fff">💰 اقتصادي</text>
+<rect x="232" y="143" width="96" height="44" rx="8" fill="#43a047"/>
+<text x="280" y="169" text-anchor="middle" font-family="Cairo" font-size="11" fill="#fff">🌾 غذائي</text>
+<rect x="341" y="143" width="96" height="44" rx="8" fill="#66bb6a"/>
+<text x="389" y="169" text-anchor="middle" font-family="Cairo" font-size="11" fill="#fff">🔒 إلكتروني</text>
+<rect x="449" y="143" width="96" height="44" rx="8" fill="#81c784"/>
+<text x="497" y="169" text-anchor="middle" font-family="Cairo" font-size="10" fill="#1b5e20">🤝 دولي</text>
+</svg>
+</div>
+<table>
+<tr><th>نوع الأزمة</th><th>الاستراتيجية</th><th>الأداة الرئيسية</th><th>المؤشر</th></tr>
+<tr><td>الصحية</td><td>التطعيم السريع + رقمنة التتبع</td><td>Hayat-Vax + تطبيقات</td><td>الأول عالمياً في التطعيم</td></tr>
+<tr><td>الاقتصادية</td><td>صناديق الثروة السيادية</td><td>مبادلة + ADIA</td><td>700+ مليار دولار</td></tr>
+<tr><td>الغذائية</td><td>استراتيجية الأمن الغذائي 2051</td><td>زراعة عمودية + تحلية</td><td>استدامة غذائية وطنية</td></tr>
+<tr><td>الإلكترونية</td><td>الأمن الإلكتروني الوطني</td><td>المجلس الوطني</td><td>حماية البنية الحيوية</td></tr>
+</table>`,
+questions:[
+{q:"وفقاً للنص، ما الدليل الملموس على تميّز الإمارات في إدارة الأزمة الصحية خلال جائحة كوفيد-19 عالمياً؟",skill:"تذكّر",tip:"ابحث عن الترتيب الدولي الذي حققته الإمارات في التعامل مع الجائحة.",
+opts:["احتلّت المرتبة الثانية إقليمياً في توزيع المساعدات الطبية على الدول المجاورة لها","احتلت المرتبة الأولى عالمياً في سرعة التطعيم ونسبة التغطية وطوّرت لقاحاً محلياً","كانت من أوائل الدول في إغلاق حدودها الجوية لمنع انتشار الجائحة الفيروسية","قدّمت دعماً مالياً للدول المتضررة دون التركيز على برامج التطعيم المحلية"],
+correct:1,exp:"النص يذكر احتلال الإمارات المرتبة الأولى عالمياً في التطعيم وتطويرها للقاح Hayat-Vax محلياً."},
+{q:"كيف تفهم دور صناديق الثروة السيادية في حماية الاقتصاد الإماراتي من الصدمات المالية الكبرى؟",skill:"فهم",tip:"تأمل في وظيفة الاحتياطي النقدي الضخم كوسادة أمان اقتصادية استراتيجية.",
+opts:["تُستخدم الصناديق فقط لتمويل المشاريع السياحية والترفيهية في الخارج","تعمل كاحتياطي مالي استراتيجي يُوفر حصانة ويُمكّن من الاستجابة للأزمات بفاعلية","تهدف فقط إلى توليد عائدات من الاستثمار دون أي وظيفة في إدارة الأزمات","تُستخدم حصرياً لدعم العجز في الميزانية السنوية دون وظيفة استراتيجية"],
+correct:1,exp:"الصناديق السيادية بأصول 700+ مليار تُمثل وسادة أمان تُمكّن الدولة من مواجهة الأزمات دون اضطراب."},
+{q:"طبّق مفهوم استراتيجية الأمن الغذائي 2051 في سياق أزمة نقص إمدادات الحبوب العالمية المفاجئة.",skill:"تطبيق",tip:"فكر في كيفية توظيف الزراعة المحلية المتقدمة كحل فوري لأزمة الغذاء.",
+opts:["الاعتماد على استيراد الغذاء من دول جديدة بدلاً من تطوير الإنتاج الزراعي المحلي","تفعيل الزراعة العمودية ومصانع الغذاء المحلية لتعويض نقص الاستيراد بصورة سريعة","تقليل استهلاك الغذاء لدى المواطنين ريثما تنتهي الأزمة وتعود الإمدادات الطبيعية","انتظار انتهاء الأزمة العالمية دون اتخاذ إجراءات استباقية أو تدابير طارئة"],
+correct:1,exp:"استراتيجية 2051 تتضمن الزراعة العمودية والإنتاج المحلي، وتفعيلها في الأزمة يُعوّض نقص الاستيراد."},
+{q:"حلّل العلاقة بين إنشاء المجلس الوطني للأمن الإلكتروني ومتطلبات حماية البنية التحتية الحيوية للدولة.",skill:"تحليل",tip:"فكر في الربط بين التهديدات الإلكترونية والبنية التحتية الاستراتيجية الحيوية.",
+opts:["لا علاقة لأن الأمن الإلكتروني مسؤولية الشركات الخاصة وليس الحكومة","المجلس يحمي الأنظمة الرقمية الحيوية من طاقة ومياه ومالية من الهجمات الإلكترونية","المجلس يهتم فقط بحماية مواقع التواصل الاجتماعي الحكومية من الاختراق","إنشاؤه تكرار غير ضروري لأن وزارة الداخلية تتولى هذه المهمة بالكامل أصلاً"],
+correct:1,exp:"الأمن الإلكتروني الحيوي يشمل حماية شبكات الطاقة والمياه والمالية، والمجلس يُنسّق هذه الحماية وطنياً."},
+{q:"قيّم مدى شمولية منظومة إدارة الأزمات الإماراتية كما وردت في النص والجدول معاً بصورة تحليلية.",skill:"تقييم",tip:"انظر إلى تنوع الأزمات التي تُغطيها الاستراتيجية وقارن بالمعايير الدولية.",
+opts:["غير شاملة لأنها تُهمل الأزمات الطبيعية كالفيضانات والزلازل التي قد تضرب الدولة","محدودة لأنها تركز على الاقتصاد فقط وتُهمل الجوانب الأمنية الأخرى المهمة","شاملة جداً إذ تُغطي الصحة والاقتصاد والغذاء والأمن الإلكتروني والشراكات الدولية","جيدة لكنها تفتقر إلى التنسيق الفعلي بين القطاعات المختلفة في وقت الأزمة"],
+correct:2,exp:"النص والجدول يُظهران تغطية أربعة محاور رئيسية مع شراكات دولية، مما يُشكّل منظومة شاملة حقيقية."}
+]}
+]; // نهاية UNITS
+
+/* ============================================================
+   دوال مساعدة
+   ============================================================ */
+let audioCtx=null;
+function getAudioCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(freq,dur,type='sine'){
+  try{
+    const ctx=getAudioCtx();
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.type=type;o.frequency.value=freq;
+    g.gain.setValueAtTime(.3,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);
+    o.start(ctx.currentTime);o.stop(ctx.currentTime+dur);
+  }catch(e){}
+}
+function playCorrect(){playTone(523,.15);setTimeout(()=>playTone(659,.2),170);}
+function playWrong(){playTone(240,.35,'sawtooth');}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.style.display='none';});
+  const s=document.getElementById('screen-'+id);
+  s.style.display='block';
+  requestAnimationFrame(()=>s.classList.add('active'));
+}
+function updateProgress(){
+  const pct=((appState.currentUnit-1)*5+appState.currentQuestion)/25*100;
+  document.getElementById('globalProgress').style.width=Math.min(pct,100)+'%';
+}
+function saveToStorage(){
+  const results=JSON.parse(localStorage.getItem('lmsResults')||'[]');
+  const idx=results.findIndex(r=>r.name===appState.name&&r.grade===appState.grade);
+  const entry={
+    name:appState.name,grade:appState.grade,score:appState.score,xp:appState.xp,
+    pct:Math.round(appState.score/25*100),certId:appState.certId,
+    date:new Date().toLocaleDateString('ar-AE'),
+    unitScores:[...appState.unitScores],skillErrors:{...appState.skillErrors}
+  };
+  if(idx>=0)results[idx]=entry;else results.push(entry);
+  localStorage.setItem('lmsResults',JSON.stringify(results));
+}
+
+/* ============================================================
+   بناء واجهة الوحدات
+   ============================================================ */
+function buildUnitNav(){
+  const nav=document.getElementById('unitNav');nav.innerHTML='';
+  for(let i=1;i<=5;i++){
+    const d=document.createElement('div');
+    d.className='unit-dot '+(i<appState.currentUnit?'done':i===appState.currentUnit?'active':'locked');
+    d.textContent=i;d.title=UNITS[i-1].title;
+    nav.appendChild(d);
+  }
+}
+function renderUnit(uid){
+  const u=UNITS[uid-1];
+  document.getElementById('topStudentInfo').innerHTML=`<div style="font-weight:700">${appState.name}</div><div style="font-size:.85rem;opacity:.85">${appState.grade}</div>`;
+  document.getElementById('xpDisplay').textContent='⭐ XP: '+appState.xp;
+  buildUnitNav();
+  document.getElementById('unitContent').innerHTML=`
+    <div class="content-card glass">
+      <div class="unit-title">${u.icon} الوحدة ${uid}: ${u.title}</div>
+      <div class="content-scroll">${u.content}</div>
+      <div style="text-align:center;margin-top:28px">
+        <button class="btn btn-secondary" id="startQBtn" style="font-size:1.15rem;padding:16px 48px">📝 ابدأ الأسئلة</button>
+      </div>
+    </div>`;
+  document.getElementById('startQBtn').addEventListener('click',()=>{
+    appState.currentQuestion=0;renderQuestion(uid,0);
+  });
+}
+
+function renderQuestion(uid,qidx){
+  const u=UNITS[uid-1];
+  const qdata=u.questions[qidx];
+  const globalQ=(uid-1)*5+qidx+1;
+  updateProgress();
+  document.getElementById('xpDisplay').textContent='⭐ XP: '+appState.xp;
+  const opts=qdata.opts.map((o,i)=>`<button class="option-btn" data-idx="${i}">${['أ','ب','ج','د'][i]}) ${o}</button>`).join('');
+  document.getElementById('unitContent').innerHTML=`
+    <div class="content-card glass" style="margin-bottom:12px">
+      <div class="unit-title" style="font-size:1.25rem">${u.icon} الوحدة ${uid}: ${u.title}</div>
+      <div class="content-scroll" style="max-height:300px">${u.content}</div>
+    </div>
+    <div class="question-card glass">
+      <div class="q-header">
+        <span class="q-num">السؤال ${globalQ} من 25</span>
+        <span class="q-skill">🎯 ${qdata.skill}</span>
+      </div>
+      <div class="micro-tip">💡 تلميح: ${qdata.tip}</div>
+      <div class="q-text">${qdata.q}</div>
+      <div class="options" id="optionsWrap">${opts}</div>
+      <div id="feedbackBox"></div>
+      <div style="text-align:center;margin-top:20px" id="nextBtnWrap"></div>
+    </div>`;
+  document.querySelectorAll('.option-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>handleAnswer(uid,qidx,parseInt(btn.dataset.idx)));
+  });
+}
+
+function handleAnswer(uid,qidx,chosen){
+  const qdata=UNITS[uid-1].questions[qidx];
+  const correct=qdata.correct;
+  const isCorrect=chosen===correct;
+  document.querySelectorAll('.option-btn').forEach((btn,i)=>{
+    btn.disabled=true;
+    if(i===correct)btn.classList.add('correct');
+    if(i===chosen&&!isCorrect)btn.classList.add('wrong');
+  });
+  let xpGain=0;
+  if(isCorrect){
+    playCorrect();
+    xpGain=appState.difficulty==='hard'?15:10;
+    appState.score++;appState.xp+=xpGain;appState.unitScores[uid-1]++;
+    document.getElementById('feedbackBox').innerHTML=`<div class="feedback correct">✅ إجابة صحيحة! <span class="xp-gained">+${xpGain} XP</span><br><strong>الشرح:</strong> ${qdata.exp}</div>`;
+  }else{
+    playWrong();
+    appState.skillErrors[qdata.skill]=(appState.skillErrors[qdata.skill]||0)+1;
+    document.getElementById('feedbackBox').innerHTML=`<div class="feedback wrong">❌ إجابة خاطئة. الصواب: <strong>${['أ','ب','ج','د'][correct]}</strong><br><strong>الشرح:</strong> ${qdata.exp}</div>`;
+  }
+  appState.answers.push({uid,qidx,chosen,correct,isCorrect,skill:qdata.skill});
+  if(appState.difficulty==='normal'&&isCorrect&&qidx>=2&&appState.unitScores[uid-1]===qidx+1)appState.difficulty='hard';
+  const nw=document.getElementById('nextBtnWrap');
+  const isLastQ=qidx===4;
+  if(isLastQ){
+    nw.innerHTML=uid<5
+      ?`<button class="btn btn-primary" id="nextUnitBtn">الوحدة التالية ←</button>`
+      :`<button class="btn btn-secondary" id="showCertBtn" style="font-size:1.2rem;padding:16px 44px">🏆 اعرض شهادتك!</button>`;
+    if(uid<5){
+      document.getElementById('nextUnitBtn').addEventListener('click',()=>{
+        appState.currentUnit=uid+1;saveToStorage();renderUnit(uid+1);
+      });
+    }else{
+      document.getElementById('showCertBtn').addEventListener('click',()=>{
+        saveToStorage();showScreen('cert');
+        requestAnimationFrame(()=>generateCert());buildRecommendations();
+      });
+    }
+  }else{
+    nw.innerHTML=`<button class="btn btn-primary" id="nextQBtn">السؤال التالي →</button>`;
+    document.getElementById('nextQBtn').addEventListener('click',()=>{
+      appState.currentQuestion=qidx+1;renderQuestion(uid,qidx+1);
+    });
+  }
+  document.getElementById('xpDisplay').textContent='⭐ XP: '+appState.xp;
+  updateProgress();
+}
+
+/* ============================================================
+   التوصيات
+   ============================================================ */
+function buildRecommendations(){
+  const pct=Math.round(appState.score/25*100);
+  const recs=[];
+  if((appState.skillErrors['فهم']||0)>1)recs.push({i:'📖',t:'عزّز مهارة الفهم القرائي – تدرّب على استخلاص المعنى الضمني من النصوص الطويلة.'});
+  if((appState.skillErrors['تحليل']||0)>1)recs.push({i:'🔬',t:'طوّر مهارة التحليل – تمرّن على المقارنة بين المعلومات واستخلاص العلاقات الخفية.'});
+  if((appState.skillErrors['تطبيق']||0)>1)recs.push({i:'🛠',t:'عزّز مهارة التطبيق – ربط المفاهيم النظرية بمواقف حياتية عملية ملموسة.'});
+  if((appState.skillErrors['تقييم']||0)>1)recs.push({i:'⚖️',t:'طوّر مهارة التقييم – تعلّم إصدار أحكام موضوعية مستندة إلى الأدلة والمعطيات.'});
+  if((appState.skillErrors['تذكّر']||0)>1)recs.push({i:'🧠',t:'راجع مهارة التذكّر – اقرأ النصوص والجداول بدقة أكبر قبل الإجابة.'});
+  if(pct>=80)recs.push({i:'🌟',t:'أداء ممتاز! استمر في التميز واستعد للمستوى الأعلى من التحديات المعرفية.'});
+  if(pct<60)recs.push({i:'📚',t:'يُنصح بمراجعة محتوى جميع الوحدات مرة أخرى قبل الاختبار النهائي الرسمي.'});
+  document.getElementById('recommendationsBox').innerHTML=
+    '<h3 style="color:#1b5e20;margin-bottom:16px;font-size:1.3rem">🎯 توصياتك التعليمية الشخصية</h3>'+
+    (recs.length?recs.map(r=>`<div class="rec-item"><span class="rec-icon">${r.i}</span><span>${r.t}</span></div>`).join('')
+    :'<div class="rec-item"><span class="rec-icon">🏆</span><span>أداء متوازن ممتاز في جميع مهارات التفكير! أنت جاهز تماماً للاختبار.</span></div>');
+}
+
+/* ============================================================
+   الشهادة بـ Canvas
+   ============================================================ */
+function generateCert(){
+  const canvas=document.getElementById('certCanvas');
+  const ctx=canvas.getContext('2d');
+  const W=900,H=640;
+  canvas.width=W;canvas.height=H;
+  const pct=Math.round(appState.score/25*100);
+  if(!appState.certId)appState.certId='UAE-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).substr(2,4).toUpperCase();
+
+  requestAnimationFrame(()=>{
+    /* خلفية */
+    const bg=ctx.createLinearGradient(0,0,W,H);
+    bg.addColorStop(0,'#fffde7');bg.addColorStop(.35,'#f9fbe7');
+    bg.addColorStop(.65,'#e8f5e9');bg.addColorStop(1,'#e0f2f1');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+    /* إطار ذهبي خارجي */
+    const outerG=ctx.createLinearGradient(0,0,W,H);
+    outerG.addColorStop(0,'#ffd700');outerG.addColorStop(.5,'#ff8f00');outerG.addColorStop(1,'#ffd700');
+    ctx.strokeStyle=outerG;ctx.lineWidth=14;ctx.strokeRect(8,8,W-16,H-16);
+    /* إطار أخضر */
+    ctx.strokeStyle='#1b5e20';ctx.lineWidth=3;ctx.strokeRect(20,20,W-40,H-40);
+    ctx.strokeStyle='#ffd700';ctx.lineWidth=1.5;ctx.strokeRect(28,28,W-56,H-56);
+
+    drawGeomPattern(ctx,W,H);
+
+    /* بسملة */
+    ctx.save();ctx.font='bold 14px Cairo';ctx.fillStyle='#1b5e20';ctx.textAlign='center';
+    ctx.fillText('بسم الله الرحمن الرحيم',W/2,66);ctx.restore();
+
+    /* شعار */
+    const lg=ctx.createRadialGradient(W/2,108,0,W/2,108,38);
+    lg.addColorStop(0,'#ffd700');lg.addColorStop(1,'#ff8f00');
+    ctx.fillStyle=lg;ctx.beginPath();ctx.arc(W/2,108,38,0,Math.PI*2);ctx.fill();
+    ctx.font='28px Cairo';ctx.textAlign='center';ctx.fillText('🏫',W/2,120);
+
+    /* اسم المدرسة */
+    ctx.save();ctx.font='bold 16px Cairo';ctx.fillStyle='#1b5e20';ctx.textAlign='center';
+    ctx.fillText('مدرسة محمد بن راشد الحلقة الثالثة – دبي',W/2,162);ctx.restore();
+
+    /* عنوان الشهادة */
+    ctx.save();
+    const tg=ctx.createLinearGradient(200,185,700,215);
+    tg.addColorStop(0,'#1b5e20');tg.addColorStop(.5,'#ffd700');tg.addColorStop(1,'#1b5e20');
+    ctx.font='bold 34px Cairo';ctx.fillStyle=tg;ctx.textAlign='center';
+    ctx.fillText('شهادة إتمام الدراسة',W/2,210);ctx.restore();
+
+    /* نص المنح */
+    ctx.save();ctx.font='15px Cairo';ctx.fillStyle='#555';ctx.textAlign='center';
+    ctx.fillText('تمنح مدرسة محمد بن راشد الحلقة الثالثة هذه الشهادة للطالب:',W/2,242);ctx.restore();
+
+    /* اسم الطالب */
+    ctx.save();ctx.font='bold 30px Cairo';ctx.fillStyle='#1b5e20';ctx.textAlign='center';
+    ctx.fillText(appState.name,W/2,280);
+    ctx.strokeStyle='#ffd700';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(W/2-170,287);ctx.lineTo(W/2+170,287);ctx.stroke();ctx.restore();
+
+    /* الصف والنسبة */
+    ctx.save();ctx.font='15px Cairo';ctx.fillStyle='#444';ctx.textAlign='center';
+    ctx.fillText('الصف: '+appState.grade+'     |     النسبة المئوية: '+pct+'%     |     الدرجة: '+appState.score+'/25',W/2,314);ctx.restore();
+
+    /* المادة */
+    ctx.save();ctx.font='13px Cairo';ctx.fillStyle='#1b5e20';ctx.textAlign='center';
+    ctx.fillText('مادة الدراسات الاجتماعية – الصف الثاني عشر – الفصل الثالث 2025/2026',W/2,338);ctx.restore();
+
+    /* التقدير */
+    const badge=pct>=90?'🌟 امتياز':pct>=80?'✨ ممتاز':pct>=70?'👍 جيد جداً':pct>=60?'📘 جيد':'📖 مقبول';
+    ctx.save();
+    const pg=ctx.createLinearGradient(320,348,580,378);
+    pg.addColorStop(0,'#ffd700');pg.addColorStop(1,'#ff8f00');
+    ctx.fillStyle=pg;ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(320,350,260,32,10);
+    else ctx.rect(320,350,260,32);
+    ctx.fill();
+    ctx.font='bold 15px Cairo';ctx.fillStyle='#1b5e20';ctx.textAlign='center';
+    ctx.fillText('التقدير: '+badge,450,372);ctx.restore();
+
+    /* الختم والتوقيعات */
+    drawSeal(ctx,128,462);
+    drawSig(ctx,380,450,'رائد السقار','المعلم');
+    drawSig(ctx,640,450,'عبدالله علي عيسى','مدير المدرسة');
+
+    /* QR */
+    drawQR(ctx,52,48,118,appState.name,appState.grade,pct,appState.certId);
+
+    /* ختام */
+    ctx.save();ctx.font='11.5px Cairo';ctx.fillStyle='#888';ctx.textAlign='center';
+    ctx.fillText('صادر عن مدرسة محمد بن راشد الحلقة الثالثة – دبي  |  رقم الشهادة: '+appState.certId,W/2,620);ctx.restore();
+  });
+}
+
+function drawGeomPattern(ctx,W,H){
+  ctx.save();
+  ctx.strokeStyle='rgba(27,94,32,0.06)';ctx.lineWidth=1;
+  for(let i=0;i<W;i+=36){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();}
+  for(let j=0;j<H;j+=36){ctx.beginPath();ctx.moveTo(0,j);ctx.lineTo(W,j);ctx.stroke();}
+  [[0,0],[W,0],[0,H],[W,H]].forEach(([cx,cy])=>{
+    [28,56,84,112].forEach(r=>{
+      ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.strokeStyle='rgba(255,215,0,0.13)';ctx.lineWidth=1.5;ctx.stroke();
+    });
+  });
+  ctx.restore();
+}
+
+function drawSeal(ctx,x,y){
+  ctx.save();
+  const g=ctx.createRadialGradient(x,y,0,x,y,54);
+  g.addColorStop(0,'rgba(27,94,32,0.13)');g.addColorStop(1,'rgba(27,94,32,0.04)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,54,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#1b5e20';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,54,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#ffd700';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,47,0,Math.PI*2);ctx.stroke();
+  ctx.font='24px Cairo';ctx.textAlign='center';ctx.fillStyle='#1b5e20';ctx.fillText('🏫',x,y+8);
+  ctx.font='9px Cairo';ctx.fillText('مدرسة محمد بن راشد',x,y+28);ctx.fillText('دبي',x,y+40);
+  ctx.restore();
+}
+
+function drawSig(ctx,x,y,name,title){
+  ctx.save();
+  ctx.strokeStyle='#1b5e20';ctx.lineWidth=1;ctx.setLineDash([4,3]);
+  ctx.beginPath();ctx.moveTo(x-80,y+32);ctx.lineTo(x+80,y+32);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#ffd700';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x-38,y+12);ctx.bezierCurveTo(x-18,y-8,x+18,y+22,x+38,y+8);ctx.stroke();
+  ctx.font='bold 12px Cairo';ctx.fillStyle='#1b5e20';ctx.textAlign='center';
+  ctx.fillText(name,x,y+46);
+  ctx.font='11px Cairo';ctx.fillStyle='#555';ctx.fillText(title,x,y+60);
+  ctx.restore();
+}
+
+function drawQR(ctx,x,y,sz,name,grade,pct,id){
+  ctx.save();
+  ctx.fillStyle='#fff';ctx.fillRect(x,y,sz,sz);
+  ctx.strokeStyle='#1b5e20';ctx.lineWidth=2;ctx.strokeRect(x,y,sz,sz);
+  const data=name+'|'+grade+'|'+pct+'|'+id;
+  const cell=Math.max(4,Math.floor((sz-16)/18));
+  const cols=Math.floor((sz-16)/cell);
+  const rows=Math.floor((sz-16)/cell);
+  ctx.fillStyle='#1b5e20';
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const ch=data.charCodeAt((r*cols+c)%data.length);
+    if((ch*31+r*17+c*7)%3===0)ctx.fillRect(x+8+c*cell,y+8+r*cell,cell-1,cell-1);
+  }
+  [[0,0],[0,rows-3],[cols-3,0]].forEach(([dc,dr])=>{
+    const px=x+8+dc*cell,py=y+8+dr*cell,s=3*cell;
+    ctx.fillStyle='#1b5e20';ctx.fillRect(px,py,s,s);
+    ctx.fillStyle='#fff';ctx.fillRect(px+2,py+2,s-4,s-4);
+    ctx.fillStyle='#1b5e20';ctx.fillRect(px+4,py+4,s-8,s-8);
+  });
+  ctx.font='7px Cairo';ctx.fillStyle='#1b5e20';ctx.textAlign='center';
+  ctx.fillText('QR',x+sz/2,y+sz+11);
+  ctx.restore();
+}
+
+/* ============================================================
+   لوحة المعلم
+   ============================================================ */
+function buildTeacherPanel(){
+  const results=JSON.parse(localStorage.getItem('lmsResults')||'[]');
+  const filter=document.getElementById('gradeFilter').value;
+  const filtered=filter==='all'?results:results.filter(r=>r.grade===filter);
+  const scores=filtered.map(r=>r.score||0);
+  const hi=scores.length?Math.max(...scores):0;
+  const lo=scores.length?Math.min(...scores):0;
+  const avg=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):0;
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="stat-card"><div class="num">${filtered.length}</div><div class="lbl">عدد الطلاب</div></div>
+    <div class="stat-card"><div class="num">${hi}/25</div><div class="lbl">أعلى درجة</div></div>
+    <div class="stat-card"><div class="num">${lo}/25</div><div class="lbl">أقل درجة</div></div>
+    <div class="stat-card"><div class="num">${avg}/25</div><div class="lbl">متوسط الدرجات</div></div>`;
+  setTimeout(()=>{drawBarChart(filtered);drawPieChart(filtered);drawResultsTable(filtered);},120);
+}
+
+function drawBarChart(data){
+  const canvas=document.getElementById('chartScores');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#f9fbe7';ctx.fillRect(0,0,W,H);
+  if(!data.length){ctx.font='16px Cairo';ctx.fillStyle='#888';ctx.textAlign='center';ctx.fillText('لا توجد بيانات بعد',W/2,H/2);return;}
+  const pad=52,maxScore=25;
+  const barW=Math.min(56,Math.floor((W-pad*2)/Math.max(data.length,1)-10));
+  for(let v=0;v<=maxScore;v+=5){
+    const y=H-pad-(v/maxScore)*(H-pad*2);
+    ctx.strokeStyle='#c8e6c9';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();
+    ctx.font='11px Cairo';ctx.fillStyle='#888';ctx.textAlign='right';ctx.fillText(v,pad-6,y+4);
+  }
+  data.forEach((r,i)=>{
+    const bx=pad+i*(barW+10);const bH=(r.score/maxScore)*(H-pad*2);const by=H-pad-bH;
+    const g=ctx.createLinearGradient(bx,by,bx,H-pad);
+    g.addColorStop(0,'#1b5e20');g.addColorStop(1,'#66bb6a');
+    ctx.fillStyle=g;ctx.fillRect(bx,by,barW,bH);
+    ctx.font='10px Cairo';ctx.fillStyle='#333';ctx.textAlign='center';
+    ctx.fillText((r.name||'').split(' ')[0],bx+barW/2,H-pad+14);
+    ctx.fillText(r.score,bx+barW/2,by-5);
+  });
+  ctx.font='bold 14px Cairo';ctx.fillStyle='#1b5e20';ctx.textAlign='center';ctx.fillText('توزيع درجات الطلاب',W/2,20);
+}
+
+function drawPieChart(data){
+  const canvas=document.getElementById('chartPerf');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#f9fbe7';ctx.fillRect(0,0,W,H);
+  if(!data.length){ctx.font='16px Cairo';ctx.fillStyle='#888';ctx.textAlign='center';ctx.fillText('لا توجد بيانات بعد',W/2,H/2);return;}
+  const lv={امتياز:0,ممتاز:0,'جيد جداً':0,جيد:0,مقبول:0};
+  data.forEach(r=>{const p=r.pct;if(p>=90)lv['امتياز']++;else if(p>=80)lv['ممتاز']++;else if(p>=70)lv['جيد جداً']++;else if(p>=60)lv['جيد']++;else lv['مقبول']++;});
+  const colors=['#1b5e20','#2e7d32','#43a047','#66bb6a','#a5d6a7'];
+  const total=data.length,cx=H/2,cy=H/2,r=H/2-22;
+  let start=0;
+  Object.entries(lv).forEach(([label,val],i)=>{
+    if(!val)return;
+    const angle=(val/total)*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,start,start+angle);ctx.closePath();
+    ctx.fillStyle=colors[i];ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    const mid=start+angle/2;
+    ctx.font='bold 12px Cairo';ctx.fillStyle='#fff';ctx.textAlign='center';
+    if(val)ctx.fillText(val,cx+Math.cos(mid)*(r*.65),cy+Math.sin(mid)*(r*.65)+4);
+    start+=angle;
+  });
+  let ly=30;
+  Object.entries(lv).forEach(([label,val],i)=>{
+    ctx.fillStyle=colors[i];ctx.fillRect(H+20,ly,16,16);
+    ctx.font='13px Cairo';ctx.fillStyle='#333';ctx.textAlign='right';
+    ctx.fillText(label+': '+val,W-10,ly+13);ly+=28;
+  });
+  ctx.font='bold 14px Cairo';ctx.fillStyle='#1b5e20';ctx.textAlign='center';ctx.fillText('مستويات الأداء',H/2+80,20);
+}
+
+function drawResultsTable(data){
+  const wrap=document.getElementById('resultsTableWrap');
+  if(!data.length){wrap.innerHTML='<p style="color:#888;text-align:center;padding:20px">لا توجد نتائج مسجّلة بعد.</p>';return;}
+  wrap.innerHTML=`<table class="results-table">
+    <thead><tr><th>#</th><th>الاسم</th><th>الصف</th><th>الدرجة</th><th>النسبة</th><th>التقدير</th><th>XP</th><th>التاريخ</th></tr></thead>
+    <tbody>${data.map((r,i)=>{
+      const b=r.pct>=90?'امتياز':r.pct>=80?'ممتاز':r.pct>=70?'جيد جداً':r.pct>=60?'جيد':'مقبول';
+      return`<tr><td>${i+1}</td><td>${r.name}</td><td>${r.grade}</td><td>${r.score}/25</td><td>${r.pct}%</td><td>${b}</td><td>${r.xp}</td><td>${r.date}</td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+/* ============================================================
+   ربط الأحداث
+   ============================================================ */
+document.getElementById('openTeacherModal').addEventListener('click',()=>{
+  document.getElementById('teacherModal').classList.add('open');
+  document.getElementById('teacherPassInput').value='';
+  document.getElementById('teacherError').style.display='none';
+});
+document.getElementById('teacherCancelBtn').addEventListener('click',()=>document.getElementById('teacherModal').classList.remove('open'));
+document.getElementById('teacherLoginBtn').addEventListener('click',()=>{
+  if(document.getElementById('teacherPassInput').value==='2026'){
+    document.getElementById('teacherModal').classList.remove('open');
+    showScreen('teacher');buildTeacherPanel();
+  }else document.getElementById('teacherError').style.display='block';
+});
+document.getElementById('teacherPassInput').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('teacherLoginBtn').click();});
+document.getElementById('backFromTeacher').addEventListener('click',()=>showScreen('welcome'));
+document.getElementById('gradeFilter').addEventListener('change',buildTeacherPanel);
+document.getElementById('exportJsonBtn').addEventListener('click',()=>{
+  const data=localStorage.getItem('lmsResults')||'[]';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.download='lmsResults_'+new Date().toISOString().split('T')[0]+'.json';
+  a.click();
+});
+document.getElementById('startLearning').addEventListener('click',()=>{
+  const name=document.getElementById('studentName').value.trim();
+  const grade=document.getElementById('studentGrade').value;
+  if(!name){alert('من فضلك أدخل اسمك الكامل!');return;}
+  if(!grade){alert('من فضلك اختر الصف!');return;}
+  Object.assign(appState,{name,grade,score:0,currentUnit:1,currentQuestion:0,xp:0,
+    answers:[],skillErrors:{"تذكّر":0,"فهم":0,"تطبيق":0,"تحليل":0,"تقييم":0},
+    unitScores:[0,0,0,0,0],certId:'',difficulty:'normal'});
+  showScreen('unit');renderUnit(1);updateProgress();
+});
+document.getElementById('saveCertBtn').addEventListener('click',()=>{
+  const a=document.createElement('a');
+  a.download='شهادة_'+appState.name+'_'+appState.grade+'.png';
+  a.href=document.getElementById('certCanvas').toDataURL('image/png');a.click();
+});
+document.getElementById('restartBtn').addEventListener('click',()=>{
+  document.getElementById('studentName').value='';document.getElementById('studentGrade').value='';
+  document.getElementById('globalProgress').style.width='0%';showScreen('welcome');
+});
+</script>
+</body>
+</html>
